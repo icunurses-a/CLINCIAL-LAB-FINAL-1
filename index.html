@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLINICAL LABORATORY FINAL - PRO</title>
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --secondary: #7000ff;
+            --accent: #ff0055;
+            --dark-bg: #050510;
+            --card-bg: rgba(20, 20, 35, 0.95);
+            --text: #ffffff;
+            --success: #00ff88;
+            --error: #ff3333;
+            --glass: rgba(255, 255, 255, 0.05);
+            --warning: #ffaa00;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* --- Animated Background Emojis --- */
+        .emoji-bg-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: -1; overflow: hidden;
+        }
+
+        .floating-emoji {
+            position: absolute; font-size: 4rem; opacity: 0.1;
+            animation: floatUp 20s linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(110vh) rotate(0deg); opacity: 0; }
+            50% { opacity: 0.15; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* --- Header --- */
+        header {
+            text-align: center; margin-bottom: 20px; z-index: 10;
+            width: 100%; max-width: 850px; position: relative;
+        }
+
+        h1 {
+            font-size: 2.2rem; letter-spacing: 2px; text-transform: uppercase;
+            margin-bottom: 5px; text-shadow: 0 0 20px rgba(0, 242, 255, 0.5);
+        }
+
+        .final-word {
+            display: inline-block; font-weight: 900; font-size: 2.5rem; margin-left: 10px;
+            animation: rgbCycle 3s linear infinite, shake 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes rgbCycle {
+            0% { color: #ff0000; text-shadow: 0 0 10px #ff0000; }
+            33% { color: #00ff00; text-shadow: 0 0 10px #00ff00; }
+            66% { color: #0000ff; text-shadow: 0 0 10px #0000ff; }
+            100% { color: #ff0000; text-shadow: 0 0 10px #ff0000; }
+        }
+
+        @keyframes shake {
+            0% { transform: rotate(0deg); }
+            5% { transform: rotate(5deg); }
+            10% { transform: rotate(-5deg); }
+            15% { transform: rotate(0deg); }
+        }
+
+        .copyright-text {
+            font-size: 0.8rem; color: var(--secondary); letter-spacing: 3px; font-weight: bold; margin-top: 5px;
+        }
+
+        /* --- Controls Bar --- */
+        .controls-bar {
+            width: 100%; max-width: 850px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,0.05); padding: 10px 20px;
+            border-radius: 15px; margin-bottom: 15px;
+            border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px);
+        }
+
+        .timer-box { font-family: 'Courier New', monospace; font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+        .icon-btn { cursor: pointer; font-size: 1.5rem; transition: 0.3s; margin-left: 15px; }
+        .icon-btn:hover { transform: scale(1.2); }
+        .active-flag { color: var(--warning); filter: drop-shadow(0 0 5px var(--warning)); }
+
+        /* --- Quiz Card --- */
+        .quiz-container {
+            background: var(--card-bg); backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px;
+            padding: 30px; width: 100%; max-width: 850px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.6); position: relative; z-index: 5;
+            transition: transform 0.2s;
+        }
+
+        .screen-shake { animation: errorShake 0.4s cubic-bezier(.36,.07,.19,.97) both; }
+        @keyframes errorShake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+            40%, 60% { transform: translate3d(8px, 0, 0); }
+        }
+
+        .question { font-size: 1.3rem; margin-bottom: 25px; line-height: 1.5; font-weight: 500; }
+        .category-tag {
+            position: absolute; top: -12px; right: 20px;
+            background: linear-gradient(90deg, var(--secondary), var(--accent));
+            padding: 5px 15px; border-radius: 20px; font-size: 0.8rem; font-weight: bold;
+        }
+
+        /* --- Options --- */
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        @media (min-width: 700px) { .options-grid { grid-template-columns: 1fr 1fr; } }
+
+        .option-btn {
+            background: var(--glass); border: 1px solid rgba(255,255,255,0.1);
+            padding: 15px 20px; border-radius: 12px; color: #ddd;
+            cursor: pointer; transition: 0.2s; font-size: 1rem; position: relative;
+        }
+
+        .option-btn:hover:not(.eliminated) { background: rgba(255, 255, 255, 0.1); border-color: var(--primary); }
+        .option-btn.selected { background: rgba(0, 242, 255, 0.2); border-color: var(--primary); color: #fff; box-shadow: 0 0 15px rgba(0, 242, 255, 0.3); }
+        
+        /* Eliminated State */
+        .option-btn.eliminated { opacity: 0.3; pointer-events: none; background: #000; border-color: #333; text-decoration: line-through; }
+
+        /* Review Colors */
+        .option-btn.correct-reveal { background: rgba(0, 255, 136, 0.2) !important; border-color: var(--success) !important; color: var(--success) !important; }
+        .option-btn.wrong-reveal { background: rgba(255, 51, 51, 0.2) !important; border-color: var(--error) !important; color: var(--error) !important; }
+
+        /* --- Buttons --- */
+        .nav-controls { margin-top: 30px; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .btn { border: none; padding: 12px 25px; border-radius: 50px; font-weight: bold; cursor: pointer; font-size: 1rem; text-transform: uppercase; transition: 0.2s; }
+        .btn-nav { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.2); }
+        .btn-nav:hover { background: rgba(255,255,255,0.2); }
+        .btn-primary { background: linear-gradient(135deg, var(--secondary), var(--primary)); color: white; box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3); }
+        .btn-primary:hover { transform: scale(1.05); }
+        .btn-end { background: linear-gradient(135deg, #ff3333, #800000); color: white; }
+        .btn-eliminate { background: linear-gradient(135deg, #ffaa00, #ff5500); color: white; }
+
+        /* --- Results & Review --- */
+        .results-box { display: none; text-align: center; }
+        .review-container { display: none; width: 100%; max-width: 850px; margin-top: 20px; }
+        .review-card { background: var(--card-bg); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 15px; margin-bottom: 10px; position: relative; }
+        .review-card.correct { border-left: 5px solid var(--success); }
+        .review-card.wrong { border-left: 5px solid var(--error); }
+        .flag-indicator { position: absolute; top: 10px; right: 10px; font-size: 1.2rem; color: var(--warning); }
+
+        /* Confetti Canvas */
+        #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; }
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+    <div class="emoji-bg-container" id="emoji-container"></div>
+
+    <header>
+        <h1>Clinical Laboratory <span class="final-word">FINAL</span></h1>
+        <div class="copyright-text">© AMER ALSHARIF 2026</div>
+    </header>
+
+    <div class="controls-bar" id="controls-bar">
+        <div class="timer-box" id="timer">60:00</div>
+        <div style="display: flex; align-items: center;">
+            <div id="q-progress" style="color: #aaa; font-size: 0.9rem; margin-right: 20px;">Q 1/100</div>
+            <div class="icon-btn" id="flag-btn" onclick="toggleFlag()" title="Flag Question">🚩</div>
+            <div class="icon-btn" id="sound-btn" onclick="toggleSound()" title="Toggle Sound">🔊</div>
+        </div>
+    </div>
+
+    <div class="quiz-container" id="quiz-box">
+        <div class="category-tag" id="category-tag">General</div>
+        <div class="question" id="question-text">Loading...</div>
+        
+        <div class="options-grid" id="options-box"></div>
+        
+        <div class="nav-controls">
+            <button class="btn btn-nav" id="prev-btn" onclick="prevQuestion()">❮ Prev</button>
+            <button class="btn btn-eliminate" onclick="eliminateAnswers()" title="Remove 2 wrong answers">🧪 50/50</button>
+            <button class="btn btn-end" onclick="endTestConfirm()">End Test</button>
+            <button class="btn btn-primary" id="next-btn" onclick="nextQuestion()">Next ❯</button>
+        </div>
+    </div>
+
+    <div class="quiz-container results-box" id="results-box">
+        <h2 style="font-size: 2rem; color: var(--primary);">EXAM COMPLETE</h2>
+        <div style="font-size: 4rem; font-weight: bold; margin: 20px 0; text-shadow: 0 0 30px var(--primary);" id="final-score">0%</div>
+        <p id="score-msg" style="color: #ccc; margin-bottom: 20px;">Analysis Complete.</p>
+        <div class="nav-controls" style="justify-content: center;">
+            <button class="btn btn-nav" onclick="location.reload()">Restart New Test</button>
+            <button class="btn btn-primary" onclick="startReview()">Review Answers</button>
+        </div>
+    </div>
+
+    <div class="review-container" id="review-container"></div>
+
+    <script>
+        // --- DATA SOURCE (Original Static DB) ---
+        const originalQuestions = [
+            // Sample set - this logic handles the shuffling of ANY number of questions
+            { cat: "Immune System", q: "What is the primary function of the immune system?", a: 1, opts: ["Transport oxygen", "Protect against infections and foreign substances", "Regulate body temperature", "Produce hormones"] },
+            { cat: "Immune System", q: "Which cells are known as phagocytes?", a: 1, opts: ["Basophils and eosinophils", "Neutrophils and macrophages", "T cells and B cells", "Platelets and erythrocytes"] },
+            { cat: "Immune System", q: "What is the role of cytotoxic T cells?", a: 2, opts: ["Release histamine", "Produce antibodies", "Destroy virus-infected or cancerous cells", "Coordinate immune responses"] },
+            { cat: "Immune System", q: "Which antibody is the most abundant in blood and tissues?", a: 2, opts: ["IgA", "IgM", "IgG", "IgE"] },
+            { cat: "Blood Components", q: "What percentage of blood is plasma?", a: 1, opts: ["45%", "55%", "65%", "75%"] },
+            { cat: "Blood Components", q: "Which of the following is NOT a function of blood?", a: 2, opts: ["Transport", "Protection", "Digestion", "Regulation"] },
+            { cat: "Blood Groups", q: "Which blood group system is the most important in transfusion?", a: 1, opts: ["Rh system", "ABO system", "Bombay system", "Kell system"] },
+            { cat: "Genetics", q: "DNA is composed of how many nucleotide bases?", a: 2, opts: ["2", "3", "4", "5"] },
+            { cat: "Infection Control", q: "When should gloves be changed?", a: 1, opts: ["Every hour", "Between tasks on the same patient", "Once per shift", "Only when visibly soiled"] },
+            { cat: "Specimen Collection", q: "Which blood specimen is used for ABG analysis?", a: 1, opts: ["Venous blood", "Arterial blood", "Capillary blood", "Cord blood"] },
+            // ... (Add all 100 questions here, the logic below handles unlimited questions)
+             { cat: "Immune System", q: "IgA is primarily found in:", a: 1, opts: ["Blood", "Mucosal surfaces", "Bone marrow", "Lymph nodes"] },
+            { cat: "Immune System", q: "Which antibody is the first responder in an immune response?", a: 2, opts: ["IgG", "IgA", "IgM", "IgD"] },
+            { cat: "Immune System", q: "IgE is involved in:", a: 2, opts: ["Long-term immunity", "Mucosal protection", "Allergy and parasite defense", "B-cell activation"] },
+            { cat: "Immune System", q: "What does IgD primarily function as?", a: 1, opts: ["A circulating antibody", "A B-cell receptor", "A phagocyte activator", "A complement protein"] },
+            { cat: "Immune System", q: "Active immunity is acquired through:", a: 1, opts: ["Receiving antibodies from mother", "Vaccination or natural infection", "Injection of immune serum", "None of the above"] },
+            { cat: "Immune System", q: "Passive immunity can be acquired through:", a: 1, opts: ["Vaccination", "Breast milk or placental transfer", "Natural infection", "All of the above"] },
+            { cat: "Immune System", q: "HIV primarily infects which cells?", a: 2, opts: ["B cells", "Red blood cells", "CD4⁺ T cells", "Neutrophils"] },
+            { cat: "Immune System", q: "Which therapy is used to manage HIV?", a: 2, opts: ["Chemotherapy", "Antibiotics", "Antiretroviral therapy (ART)", "Radiotherapy"] },
+            { cat: "Blood Components", q: "Red blood cells are also called:", a: 2, opts: ["Leukocytes", "Thrombocytes", "Erythrocytes", "Phagocytes"] },
+            { cat: "Blood Components", q: "Which WBC is most abundant in bacterial infections?", a: 2, opts: ["Eosinophils", "Basophils", "Neutrophils", "Lymphocytes"] },
+            { cat: "Blood Components", q: "Eosinophils are increased in:", a: 2, opts: ["Bacterial infections", "Viral infections", "Allergic reactions and parasitic infections", "Bone marrow suppression"] },
+            { cat: "Blood Components", q: "Monocytes become which cells in tissues?", a: 1, opts: ["Neutrophils", "Macrophages", "Basophils", "Lymphocytes"] },
+            { cat: "Blood Components", q: "Which WBC is responsible for antibody production?", a: 1, opts: ["T cells", "B cells", "Natural killer cells", "Monocytes"] },
+            { cat: "Blood Components", q: "Leukopenia refers to:", a: 1, opts: ["Increase in WBC count", "Decrease in WBC count", "Uncontrolled WBC proliferation", "Normal WBC count"] },
+            { cat: "Blood Components", q: "What is the normal platelet count range?", a: 2, opts: ["50,000–100,000/mm³", "100,000–200,000/mm³", "150,000–400,000/mm³", "400,000–600,000/mm³"] },
+            { cat: "Blood Components", q: "Thrombocytopenia results in:", a: 1, opts: ["Excessive clotting", "Excessive bleeding", "Increased WBC count", "Decreased RBC count"] },
+            { cat: "Blood Groups", q: "A person with blood group A has which antibodies in plasma?", a: 1, opts: ["Anti-A", "Anti-B", "Anti-AB", "None"] },
+            { cat: "Blood Groups", q: "The D antigen is part of which blood group system?", a: 1, opts: ["ABO", "Rh", "Bombay", "Duffy"] },
+            { cat: "Blood Groups", q: "Rh-negative individuals can develop anti-D antibodies after exposure to:", a: 1, opts: ["Rh-negative blood", "Rh-positive blood", "AB blood", "O blood"] },
+            { cat: "Blood Groups", q: "Hemolytic disease of the newborn occurs when:", a: 1, opts: ["Mother is Rh-positive, baby is Rh-negative", "Mother is Rh-negative, baby is Rh-positive", "Both are Rh-positive", "Both are Rh-negative"] },
+            { cat: "Blood Groups", q: "The Bombay blood group lacks which antigen?", a: 2, opts: ["A", "B", "H", "D"] },
+            { cat: "Blood Groups", q: "Which anticoagulant was introduced in 1943?", a: 1, opts: ["Citrate-Glucose", "Acid Citrate Dextrose (ACD)", "Citrate Phosphate Dextrose (CPD)", "CPDA-1"] },
+            { cat: "Blood Groups", q: "How much ACD is used to preserve 100 mL of blood?", a: 2, opts: ["10 mL", "14 mL", "15 mL", "20 mL"] },
+            { cat: "Genetics", q: "The observable characteristics of an individual are called:", a: 1, opts: ["Genotype", "Phenotype", "Allele", "Chromosome"] },
+            { cat: "Genetics", q: "Autosomal dominant disorders require how many mutated copies?", a: 0, opts: ["One", "Two", "Three", "None"] },
+            { cat: "Genetics", q: "Cystic fibrosis is an example of which inheritance pattern?", a: 1, opts: ["Autosomal dominant", "Autosomal recessive", "X-linked", "Mitochondrial"] },
+            { cat: "Genetics", q: "X-linked disorders primarily affect:", a: 1, opts: ["Females", "Males", "Both equally", "Newborns only"] },
+            { cat: "Genetics", q: "A missense mutation results in:", a: 1, opts: ["A stop codon", "A different amino acid", "No change", "Deletion of a gene"] },
+            { cat: "Genetics", q: "Why is informed consent important in genetic testing?", a: 1, opts: ["Legally required only", "Ethically and psychologically important", "For insurance purposes only", "To speed up the process"] },
+            { cat: "Genetics", q: "A comprehensive genetic family history should cover how many generations?", a: 2, opts: ["One", "Two", "Three", "Four"] },
+            { cat: "Infection Control", q: "Infection control aims to prevent transmission of:", a: 1, opts: ["Medications", "Infectious agents", "Genetic disorders", "Blood clots"] },
+            { cat: "Infection Control", q: "Biosafety focuses on preventing exposure to:", a: 2, opts: ["Chemical spills", "Radiation", "Infectious agents or biohazards", "Electrical hazards"] },
+            { cat: "Infection Control", q: "How many links are in the chain of infection?", a: 2, opts: ["4", "5", "6", "7"] },
+            { cat: "Infection Control", q: "Which is NOT a portal of exit?", a: 2, opts: ["Respiratory tract", "Blood", "Intact skin", "Wounds"] },
+            { cat: "Infection Control", q: "Standard precautions apply to:", a: 1, opts: ["Only infected patients", "All patient care", "Only surgical patients", "Only ICU patients"] },
+            { cat: "Infection Control", q: "The most important measure in infection control is:", a: 1, opts: ["Glove use", "Hand hygiene", "Gowning", "Mask use"] },
+            { cat: "Infection Control", q: "Eye protection protects which membranes?", a: 1, opts: ["Dermal", "Mucosal", "Serosal", "Synovial"] },
+            { cat: "Infection Control", q: "Which biosafety level is most common in hospital labs?", a: 1, opts: ["BSL-1", "BSL-2", "BSL-3", "BSL-4"] },
+            { cat: "Infection Control", q: "BSL-4 labs handle which type of agents?", a: 3, opts: ["Non-pathogenic", "Moderate-risk", "Serious inhalation-risk", "Dangerous exotic agents with no treatment"] },
+            { cat: "Infection Control", q: "Which PPE is preferred for gloves?", a: 1, opts: ["Latex", "Nitrile", "Vinyl", "Rubber"] },
+            { cat: "Infection Control", q: "Safety-engineered devices in sharps safety include:", a: 1, opts: ["Reusable needles", "Retractable needles", "Glass syringes", "None of the above"] },
+            { cat: "Infection Control", q: "What is the first step after a needlestick injury?", a: 2, opts: ["Report to supervisor", "Seek medical evaluation", "Wash with soap and water", "Apply antiseptic"] },
+            { cat: "Infection Control", q: "Post-exposure prophylaxis for HIV should start within:", a: 0, opts: ["2 hours", "6 hours", "12 hours", "24 hours"] },
+            { cat: "Patient ID", q: "Which is NOT an acceptable patient identifier?", a: 2, opts: ["Full name", "Date of birth", "Room number", "Medical record number"] },
+            { cat: "Patient ID", q: "Patient identification must be verified before:", a: 0, opts: ["Administering medications", "Taking vital signs", "Providing water", "Making the bed"] },
+            { cat: "Patient ID", q: "Incorrect patient identification can lead to:", a: 1, opts: ["Improved outcomes", "Medication errors", "Faster recovery", "Better communication"] },
+            { cat: "Specimen Collection", q: "Capillary blood is commonly used for:", a: 1, opts: ["Complete blood count", "Glucose monitoring", "Coagulation studies", "Blood culture"] },
+            { cat: "Specimen Collection", q: "A midstream urine specimen is collected to:", a: 1, opts: ["Increase volume", "Reduce contamination", "Test for hormones", "Measure pH only"] },
+            { cat: "Specimen Collection", q: "A nasopharyngeal swab collects specimens from:", a: 1, opts: ["The throat only", "The back of the nose and throat", "The lungs", "The stomach"] },
+            { cat: "Specimen Collection", q: "CSF is collected via:", a: 2, opts: ["Venipuncture", "Arterial puncture", "Lumbar puncture", "Thoracentesis"] },
+            { cat: "Specimen Collection", q: "The nurse’s role in specimen collection includes:", a: 0, opts: ["Explaining the procedure", "Interpreting results", "Prescribing tests", "Diagnosing conditions"] },
+            { cat: "Specimen Collection", q: "Specimens should be labeled with:", a: 1, opts: ["Patient’s room number", "Patient’s full name and ID", "Nurse’s name", "Doctor’s name"] },
+            { cat: "POCT", q: "POCT stands for:", a: 1, opts: ["Patient-Oriented Care Test", "Point-of-Care Testing", "Professional Clinical Testing", "Primary Care Testing"] },
+            { cat: "POCT", q: "Capillary blood for glucose testing comes from:", a: 2, opts: ["Veins", "Arteries", "Capillaries", "Lymphatics"] },
+            { cat: "POCT", q: "Quality assurance in POCT includes:", a: 0, opts: ["Daily calibration checks", "Weekly patient feedback", "Monthly doctor reviews", "Yearly instrument replacement"] },
+            { cat: "POCT", q: "Operator competency in POCT requires:", a: 1, opts: ["Initial training only", "Annual competency assessment", "No assessment needed", "Assessment every 5 years"] },
+            { cat: "POCT", q: "Which is a clinical application of POCT?", a: 1, opts: ["MRI scanning", "Blood glucose monitoring", "Surgical procedures", "Physical therapy"] },
+            { cat: "POCT", q: "Cardiac marker testing in POCT helps diagnose:", a: 1, opts: ["Diabetes", "Myocardial infarction", "Anemia", "Infection"] },
+            { cat: "POCT", q: "Advantages of capillary blood collection include:", a: 1, opts: ["Large sample volume", "Less invasive", "Requires venous access", "Higher risk of infection"] },
+            { cat: "POCT", q: "Before capillary puncture, the site should be:", a: 0, opts: ["Warmed if needed", "Cooled", "Rubbed vigorously", "Shaved"] },
+            { cat: "POCT", q: "After capillary puncture, the first drop of blood should be:", a: 1, opts: ["Collected", "Wiped away", "Ignored", "Saved for culture"] },
+            { cat: "POCT", q: "Post-collection care includes:", a: 0, opts: ["Applying pressure until bleeding stops", "Massaging the site", "Applying heat", "Leaving it uncovered"] },
+            { cat: "Blood/Immunology", q: "Which WBC releases histamine?", a: 2, opts: ["Neutrophils", "Eosinophils", "Basophils", "Lymphocytes"] },
+            { cat: "Blood/Immunology", q: "Helper T cells are identified by which marker?", a: 1, opts: ["CD8⁺", "CD4⁺", "CD19⁺", "CD56⁺"] },
+            { cat: "Blood/Immunology", q: "Which antibody can cross the placenta?", a: 2, opts: ["IgA", "IgM", "IgG", "IgD"] },
+            { cat: "Blood/Immunology", q: "Artificially acquired passive immunity involves:", a: 1, opts: ["Vaccination", "Injection of preformed antibodies", "Natural infection", "Breastfeeding"] },
+            { cat: "Blood/Immunology", q: "Blood is considered a:", a: 1, opts: ["Epithelial tissue", "Connective tissue", "Muscle tissue", "Nervous tissue"] },
+            { cat: "Blood/Immunology", q: "Granulocytes include all EXCEPT:", a: 3, opts: ["Neutrophils", "Eosinophils", "Basophils", "Lymphocytes"] },
+            { cat: "Blood/Immunology", q: "Leukemia is characterized by:", a: 1, opts: ["Decreased WBC count", "Uncontrolled proliferation of abnormal WBCs", "Increased RBC count", "Platelet deficiency"] },
+            { cat: "Blood/Immunology", q: "Platelets are derived from:", a: 1, opts: ["Erythrocytes", "Megakaryocytes", "Lymphocytes", "Monocytes"] },
+            { cat: "Blood/Immunology", q: "Whole blood for CBC is collected in:", a: 1, opts: ["Heparin tube", "EDTA tube", "Serum tube", "Citrate tube"] },
+            { cat: "Blood/Immunology", q: "Blood transfusion is defined as:", a: 1, opts: ["Transplanting an organ", "Transferring whole blood or components", "Donating plasma only", "Injecting saline"] },
+            { cat: "Blood/Immunology", q: "Landsteiner’s law relates to:", a: 1, opts: ["Blood pressure", "Blood groups", "Blood clotting", "Blood flow"] },
+            { cat: "Blood/Immunology", q: "Rh antibodies are typically:", a: 1, opts: ["IgM", "IgG", "IgA", "IgE"] },
+            { cat: "Blood/Immunology", q: "Hemolytic disease can cause:", a: 1, opts: ["Hypertension", "Anemia in the fetus", "Diabetes", "Kidney failure"] },
+            { cat: "Blood/Immunology", q: "The Bombay phenotype is:", a: 1, opts: ["Common", "Rare", "Found only in males", "Found only in females"] },
+            { cat: "Genetics/Nursing", q: "Humans have approximately how many genes?", a: 1, opts: ["10,000–15,000", "20,000–25,000", "30,000–35,000", "40,000–45,000"] },
+            { cat: "Genetics/Nursing", q: "BRCA1 mutations follow which inheritance pattern?", a: 2, opts: ["Autosomal recessive", "X-linked", "Autosomal dominant", "Mitochondrial"] },
+            { cat: "Genetics/Nursing", q: "A nonsense mutation results in:", a: 1, opts: ["A different amino acid", "A premature stop codon", "No change", "Gene duplication"] },
+            { cat: "Genetics/Nursing", q: "Nursing responsibilities in genetic testing include:", a: 1, opts: ["Prescribing tests", "Obtaining informed consent", "Interpreting results", "Diagnosing disorders"] },
+            { cat: "Genetics/Nursing", q: "Infection control policies protect:", a: 2, opts: ["Only patients", "Only healthcare workers", "Patients, healthcare workers, and visitors", "Only visitors"] },
+            { cat: "Genetics/Nursing", q: "The reservoir in the chain of infection is where the pathogen:", a: 2, opts: ["Enters the host", "Leaves the host", "Lives and multiplies", "Is destroyed"] },
+            { cat: "Genetics/Nursing", q: "Mode of transmission includes:", a: 0, opts: ["Contact and droplet", "Only airborne", "Only vector-borne", "Only ingestion"] },
+            { cat: "Genetics/Nursing", q: "Safe injection practices include:", a: 1, opts: ["Reusing syringes", "Using single-dose vials", "Entering multi-dose vials with used syringes", "Sharing needles"] },
+            { cat: "Genetics/Nursing", q: "Risk assessment in biosafety considers:", a: 1, opts: ["Only the pathogen", "Pathogen, procedure, equipment, and competency", "Only equipment", "Only worker competency"] },
+            { cat: "Genetics/Nursing", q: "Controlled access in labs prohibits:", a: 1, opts: ["Wearing PPE", "Eating and drinking", "Hand hygiene", "Using safety cabinets"] },
+            { cat: "Genetics/Nursing", q: "Engineering controls include:", a: 1, opts: ["Hand washing", "Biological safety cabinets", "Gloves", "Gowns"] },
+            { cat: "Genetics/Nursing", q: "BSL-3 labs require:", a: 1, opts: ["Standard practices only", "Negative pressure rooms", "No special containment", "Full-body suits"] },
+            { cat: "Genetics/Nursing", q: "PPE for splash risk includes:", a: 2, opts: ["Gloves only", "Gowns only", "Eye protection", "Masks only"] },
+            { cat: "Genetics/Nursing", q: "After a mucous membrane exposure, flush with water for:", a: 2, opts: ["5 minutes", "10 minutes", "15 minutes", "30 minutes"] }
+        ];
+
+        // --- STATE VARIABLES ---
+        let sessionQuestions = [];
+        let currentQuestion = 0;
+        let userAnswers = {}; // Map question index to selected option index
+        let flaggedQuestions = new Set();
+        let soundEnabled = true;
+        let timerInterval;
+        let timeLeft = 60 * 60; // 60 mins
+
+        // --- SHUFFLE & INIT ---
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function initApp() {
+            spawnEmojis();
+            
+            // 1. Deep copy original questions
+            // 2. Shuffle options within each question
+            // 3. Shuffle question order
+            sessionQuestions = originalQuestions.map((q) => {
+                const correctAnswerText = q.opts[q.a];
+                const shuffledOpts = shuffleArray([...q.opts]);
+                const newCorrectIndex = shuffledOpts.indexOf(correctAnswerText);
+                return {
+                    cat: q.cat,
+                    q: q.q,
+                    a: newCorrectIndex,
+                    opts: shuffledOpts
+                };
+            });
+            
+            sessionQuestions = shuffleArray(sessionQuestions);
+            
+            startTimer();
+            loadQuestion(0);
+        }
+
+        // --- SOUND FX ---
+        const synth = window.speechSynthesis;
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            synth.cancel();
+            
+            const positive = ["Yes!", "Correct!", "Spot on!", "Excellent!", "Right!"];
+            const negative = ["Oh come on!", "Are you sure?", "Wrong!", "Nope!", "Incorrect!"];
+            
+            const txt = type === 'correct' 
+                ? positive[Math.floor(Math.random() * positive.length)]
+                : negative[Math.floor(Math.random() * negative.length)];
+
+            const utter = new SpeechSynthesisUtterance(txt);
+            utter.rate = 1.2;
+            utter.pitch = type === 'correct' ? 1.2 : 0.8;
+            synth.speak(utter);
+        }
+
+        // --- UI LOGIC ---
+        function loadQuestion(index) {
+            currentQuestion = index;
+            const q = sessionQuestions[index];
+            
+            document.getElementById('category-tag').textContent = q.cat;
+            document.getElementById('question-text').textContent = `${index + 1}. ${q.q}`;
+            document.getElementById('q-progress').textContent = `Q ${index + 1}/${sessionQuestions.length}`;
+            
+            const optionsBox = document.getElementById('options-box');
+            optionsBox.innerHTML = '';
+            document.getElementById('quiz-box').classList.remove('screen-shake');
+            
+            // Flagging UI
+            const flagBtn = document.getElementById('flag-btn');
+            if (flaggedQuestions.has(index)) {
+                flagBtn.classList.add('active-flag');
+            } else {
+                flagBtn.classList.remove('active-flag');
+            }
+
+            // Render Options
+            q.opts.forEach((opt, idx) => {
+                const btn = document.createElement('div');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                
+                if (userAnswers[index] === idx) {
+                    btn.classList.add('selected');
+                }
+                
+                btn.onclick = () => selectAnswer(index, idx, btn);
+                optionsBox.appendChild(btn);
+            });
+
+            // Nav Buttons
+            document.getElementById('prev-btn').style.visibility = index === 0 ? 'hidden' : 'visible';
+            document.getElementById('next-btn').textContent = index === sessionQuestions.length - 1 ? 'Finish' : 'Next ❯';
+        }
+
+        function selectAnswer(qIndex, optIndex, btnElement) {
+            // Can't change answer if eliminated options exist? No, user can change.
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(b => b.classList.remove('selected'));
+            btnElement.classList.add('selected');
+            
+            userAnswers[qIndex] = optIndex;
+            
+            // Sound FX Logic
+            const isCorrect = optIndex === sessionQuestions[qIndex].a;
+            if (isCorrect) {
+                playSound('correct');
+            } else {
+                playSound('wrong');
+                const box = document.getElementById('quiz-box');
+                box.classList.remove('screen-shake');
+                void box.offsetWidth; 
+                box.classList.add('screen-shake');
+            }
+        }
+
+        function toggleFlag() {
+            if (flaggedQuestions.has(currentQuestion)) {
+                flaggedQuestions.delete(currentQuestion);
+                document.getElementById('flag-btn').classList.remove('active-flag');
+            } else {
+                flaggedQuestions.add(currentQuestion);
+                document.getElementById('flag-btn').classList.add('active-flag');
+            }
+        }
+
+        function eliminateAnswers() {
+            const q = sessionQuestions[currentQuestion];
+            const correctIdx = q.a;
+            const buttons = document.querySelectorAll('.option-btn');
+            
+            // Collect wrong indices
+            let wrongIndices = [];
+            q.opts.forEach((_, idx) => {
+                if (idx !== correctIdx) wrongIndices.push(idx);
+            });
+
+            // Shuffle wrong indices and take 2
+            shuffleArray(wrongIndices);
+            const toEliminate = wrongIndices.slice(0, 2);
+
+            toEliminate.forEach(idx => {
+                if (buttons[idx]) {
+                    buttons[idx].classList.add('eliminated');
+                }
+            });
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < sessionQuestions.length - 1) {
+                loadQuestion(currentQuestion + 1);
+            } else {
+                endTestConfirm();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestion > 0) loadQuestion(currentQuestion - 1);
+        }
+
+        // --- TIMING & BACKGROUND ---
+        function startTimer() {
+            const timerEl = document.getElementById('timer');
+            timerInterval = setInterval(() => {
+                if (timeLeft <= 0) {
+                    endTest(); 
+                    return;
+                }
+                timeLeft--;
+                const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+                const s = (timeLeft % 60).toString().padStart(2, '0');
+                timerEl.textContent = `${m}:${s}`;
+                if (timeLeft < 300) timerEl.style.color = 'var(--error)';
+            }, 1000);
+        }
+
+        function spawnEmojis() {
+            const emojis = ['🧬', '🩸', '🔬', '🦠', '💊', '🩺', '💉'];
+            const container = document.getElementById('emoji-container');
+            for(let i=0; i<20; i++) {
+                const el = document.createElement('div');
+                el.className = 'floating-emoji';
+                el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+                el.style.left = Math.random()*100 + 'vw';
+                el.style.animationDuration = (15 + Math.random()*20) + 's';
+                el.style.animationDelay = (Math.random()*10) + 's';
+                container.appendChild(el);
+            }
+        }
+
+        // --- END & REVIEW ---
+        function endTestConfirm() {
+            if(confirm("Submit Final Exam?")) endTest();
+        }
+
+        function endTest() {
+            clearInterval(timerInterval);
+            document.getElementById('controls-bar').style.display = 'none';
+            document.getElementById('quiz-box').style.display = 'none';
+            document.getElementById('results-box').style.display = 'block';
+
+            let score = 0;
+            sessionQuestions.forEach((q, idx) => {
+                if (userAnswers[idx] === q.a) score++;
+            });
+
+            const percent = Math.round((score / sessionQuestions.length) * 100);
+            const scoreEl = document.getElementById('final-score');
+            
+            // Score Animation
+            let count = 0;
+            const intv = setInterval(() => {
+                count++;
+                scoreEl.textContent = `${count}%`;
+                if(count >= percent) clearInterval(intv);
+            }, 20);
+
+            if (percent >= 80) {
+                scoreEl.style.color = 'var(--success)';
+                document.getElementById('score-msg').textContent = "Excellent! Lab Ready.";
+                fireConfetti();
+                playSound('correct');
+            } else if (percent >= 60) {
+                scoreEl.style.color = 'var(--warning)';
+                document.getElementById('score-msg').textContent = "Good. Review Flagged Items.";
+            } else {
+                scoreEl.style.color = 'var(--error)';
+                document.getElementById('score-msg').textContent = "Study Required.";
+                playSound('wrong');
+            }
+        }
+
+        function startReview() {
+            document.getElementById('results-box').style.display = 'none';
+            const container = document.getElementById('review-container');
+            container.style.display = 'block';
+            container.innerHTML = `<h2 style="text-align:center; margin-bottom:20px;">Review Answers</h2>`;
+
+            sessionQuestions.forEach((q, idx) => {
+                const userChoice = userAnswers[idx];
+                const isCorrect = userChoice === q.a;
+                const isFlagged = flaggedQuestions.has(idx);
+
+                const card = document.createElement('div');
+                card.className = `review-card ${isCorrect ? 'correct' : 'wrong'}`;
+                
+                if (isFlagged) {
+                    const flag = document.createElement('div');
+                    flag.className = 'flag-indicator';
+                    flag.textContent = '🚩';
+                    card.appendChild(flag);
+                }
+
+                let html = `<p><strong>${idx+1}. ${q.q}</strong></p><div style="margin-top:10px;">`;
+                q.opts.forEach((opt, optIdx) => {
+                    let style = "padding:8px; margin:2px; border-radius:5px; border:1px solid #444;";
+                    if (optIdx === q.a) style = "background: rgba(0,255,136,0.2); border-color: #00ff88; color: #00ff88;";
+                    else if (optIdx === userChoice && !isCorrect) style = "background: rgba(255,51,51,0.2); border-color: #ff3333; color: #ff3333;";
+                    
+                    html += `<div style="${style}">
+                        ${opt} ${optIdx === q.a ? '✅' : ''} ${optIdx === userChoice && !isCorrect ? '❌' : ''}
+                    </div>`;
+                });
+                html += '</div>';
+                card.innerHTML += html;
+                container.appendChild(card);
+            });
+
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-nav';
+            btn.textContent = "Back to Results";
+            btn.style.width = "100%";
+            btn.onclick = () => {
+                container.style.display = 'none';
+                document.getElementById('results-box').style.display = 'block';
+            };
+            container.appendChild(btn);
+        }
+
+        // --- CONFETTI ---
+        function fireConfetti() {
+            const c = document.getElementById('confetti-canvas');
+            const ctx = c.getContext('2d');
+            c.width = window.innerWidth; c.height = window.innerHeight;
+            const p = [];
+            for(let i=0; i<200; i++) p.push({
+                x: Math.random()*c.width, y: Math.random()*c.height - c.height,
+                c: `hsl(${Math.random()*360},100%,50%)`, s: Math.random()*10+5, v: Math.random()*5+2
+            });
+            function draw() {
+                ctx.clearRect(0,0,c.width,c.height);
+                p.forEach(k => {
+                    k.y+=k.v; 
+                    ctx.fillStyle=k.c; ctx.beginPath(); ctx.arc(k.x,k.y,k.s,0,6.28); ctx.fill();
+                });
+                requestAnimationFrame(draw);
+            }
+            draw();
+            setTimeout(() => c.width=0, 5000);
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
